@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CallPaint</title><link rel="icon" href="/icon.png">
+<style>
+*{box-sizing:border-box}
+body{font:13.5px system-ui,Segoe UI,sans-serif;max-width:1240px;margin:0 auto;padding:8px 12px;background:#f4f5f7;color:#16181d}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header img{width:30px;height:30px}h1{font-size:19px;margin:0}header .sp{flex:1}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+section{background:#fff;border:1px solid #d6d9df;border-radius:8px;padding:6px 10px;margin:0 0 8px}
+h2{font-size:14.5px;margin:0 0 4px}
+textarea{width:100%;font:19px Consolas,Menlo,monospace;text-transform:uppercase;padding:4px 8px}
+button,select,input{font:inherit;padding:3px 9px;margin:1px 2px}button{cursor:pointer}button:disabled{cursor:default}
+input[type=number]{width:6.5em}input[type=checkbox],input[type=radio]{padding:0;margin:0 6px 0 2px}
+canvas{width:100%;height:auto;background:#000050;border-radius:4px;display:block}
+#status{position:sticky;top:0;background:#fff4c2;border:1px solid #d8b400;border-radius:6px;padding:6px 8px;display:none;z-index:5;margin:6px 0}
+.msg{border-top:1px solid #e3e5ea;padding:5px 0}.msg b{white-space:pre-line}small{color:#555}
+.hide{display:none}audio{width:100%}
+pre{background:#10131a;color:#e7e9ee;padding:6px;border-radius:6px;white-space:pre-wrap;word-break:break-all;font-size:12.5px;margin:4px 0}
+.warn{background:#ffe9e6;border:1px solid #d9534f;border-radius:6px;padding:6px;margin:5px 0}
+.ok{background:#e6f6e9;border:1px solid #4caf50;border-radius:6px;padding:6px;margin:5px 0}
+.f{display:flex;align-items:center;gap:4px;margin:1px 0}.f>span.l{flex:0 0 8.3em}.f>input,.f>select{flex:1 1 0;min-width:0;max-width:16em}.sgrid>div{min-width:0}
+.f>textarea{flex:1 1 auto;width:auto;min-width:0}.f>input.wide,.f>select.wide{max-width:none}.row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:1100px){.sgrid{grid-template-columns:1fr}}
+button.q{width:20px;height:20px;padding:0;margin:0 4px 0 0;border-radius:50%;border:1px solid #6b7ea8;background:#eaf0fb;color:#254a8a;font:bold 12px/1 system-ui;flex:0 0 auto;cursor:help}
+button.q:hover,button.q:focus{background:#254a8a;color:#fff}
+nav{display:flex;align-items:center;gap:4px;margin:6px 0 4px;border-bottom:2px solid #c9ced8;padding-bottom:0}
+nav button.tab{border:1px solid #c9ced8;border-bottom:none;border-radius:8px 8px 0 0;background:#e6e9f0;padding:6px 16px;margin:0 2px -2px 0;font-weight:600}
+nav button.tab.on{background:#fff;border-bottom:2px solid #fff;color:#143a7a}
+table.ft{width:100%;border-collapse:collapse;font-size:13.5px}table.ft th{text-align:left;border-bottom:2px solid #c9ced8;padding:3px 6px;background:#f0f2f7}
+table.ft td{border-bottom:1px solid #e3e5ea;padding:3px 6px;vertical-align:middle}table.ft td.n{text-align:right;white-space:nowrap}
+table.ft button{padding:2px 8px;margin:1px}.tag{font-size:12px;border-radius:4px;padding:0 5px;background:#e6f6e9;border:1px solid #4caf50}
+.tag.other{background:#fff4c2;border-color:#d8b400}.path{font-family:Consolas,Menlo,monospace;font-size:12.5px;color:#444;word-break:break-all}
+#thetis{position:fixed;left:50%;top:2vh;transform:translateX(-50%);width:min(980px,96vw);max-height:96vh;overflow:auto;z-index:15;box-shadow:0 8px 40px #0008;border:2px solid #254a8a;margin:0}
+#thetis .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;align-items:start}@media(max-width:800px){#thetis .tgrid{grid-template-columns:1fr}}
+#tback{position:fixed;inset:0;background:#0006;z-index:14}
+#thetis pre{max-height:5.5em;overflow:auto}
+#tip{position:fixed;display:none;max-width:340px;background:#1d2a44;color:#fff;border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.4;box-shadow:0 4px 18px #0006;z-index:20}
+#tip b{display:block;margin-bottom:3px;color:#ffe48a}
+</style></head><body>
+<header><img src="/icon.png" alt=""><h1>CallPaint</h1><small id="ver"></small>
+<small>Makes waterfall-text sound files and puts them into Thetis. <b>It cannot transmit.</b></small><span class="sp"></span>
+<button id="helpbtn" title="Open the full help file in a new tab">Full help</button>
+<button id="quit" data-help="quit">Stop program</button></header>
+<div id="status" role="status"></div>
+<nav><button class="tab on" data-view="make">Make a message</button><button class="tab" data-view="files">My files</button><button class="tab" data-view="thetis">Thetis files</button><span data-help="menu"></span></nav>
+
+<div id="view_make"><div class="grid"><div>
+
+<section><h2>1. Type your message</h2>
+<div class="f"><textarea id="text" rows="3" data-help="text" aria-label="Message"></textarea></div>
+<div class="row"><small>Up to 4 lines, 10 characters each. Letters, numbers and . , - / ? ! + = :</small>
+<span class="sp" style="flex:1"></span><button id="create" data-help="create">Create</button></div></section>
+
+<section id="draft" class="hide"><h2>2. Check the picture</h2>
+<canvas id="pic" width="720" height="190"></canvas>
+<small id="info"></small>
+<div id="askcw"><b>Include a CW ID in the sound?</b> <span id="cwq" data-help="cwbtns"></span><br>
+<button data-cw="none">No</button><button data-cw="together">Together</button><button data-cw="after">After</button><br>
+<small id="cwnote"></small></div>
+<div id="asksend" class="hide"><div class="f"><span class="l">Name</span><input id="mname" size="22" maxlength="40" data-help="mname" class="wide"></div>
+<button id="save" data-help="save">Save</button><button id="discard" data-help="discard">Discard</button></div></section>
+
+<section><h2>Saved messages <span data-help="saved"></span></h2>
+<small>Listen plays on this computer's default speaker. If that is wired to your radio, turn VOX and MOX off first.</small>
+<div id="player"></div><div id="list"></div></section>
+
+</div><div>
+
+<section><h2>Settings</h2>
+<div class="sgrid"><div>
+<div class="f"><span class="l">Callsign</span><input id="call" size="10" data-help="call"></div>
+<div class="f"><span class="l">Usual CW choice</span><select id="cw" data-help="cw"><option value="none">No</option><option value="together">Together</option><option value="after">After</option></select></div>
+<div class="f"><span class="l">CW speed (wpm)</span><input id="wpm" type="number" min="5" max="20" data-help="wpm"></div>
+<div class="f"><span class="l">CW tone (Hz)</span><input id="pitch" type="number" data-help="pitch"></div>
+<div class="f"><span class="l">Usual sideband</span><select id="sideband" data-help="sideband"><option>LSB</option><option>USB</option></select></div>
+</div><div>
+<div class="f"><span class="l">Picture speed</span><select id="speed" data-help="speed"><option value="veryfast">Very fast</option><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select></div>
+<div class="f"><span class="l">Text height</span><select id="height" data-help="height"><option value="0.25">Quarter (1/4)</option><option value="0.5">Half (1/2)</option><option value="1">Normal</option><option value="2">Tall (2x)</option><option value="3">Taller (3x)</option><option value="4">Tallest (4x)</option></select></div>
+<div class="f"><span class="l">Letter spacing</span><select id="gap" data-help="gap"><option value="1">Close</option><option value="2">Medium</option><option value="3">Wide</option></select></div>
+<div class="f"><span class="l">Text from (Hz)</span><input id="low" type="number" data-help="low"></div>
+<div class="f"><span class="l">Text to (Hz)</span><input id="high" type="number" data-help="high"></div>
+<div class="f"><span class="l">Longest (seconds)</span><input id="max_seconds" type="number" data-help="max_seconds"></div>
+</div></div>
+<div class="row"><b>Text width:</b>
+<button class="preset" data-lo="600" data-hi="2600">Wide</button><button class="preset" data-lo="900" data-hi="2300">Medium</button><button class="preset" data-lo="1200" data-hi="2000">Narrow</button>
+<span id="presetq" data-help="presets"></span></div>
+<div class="f"><span class="l">Save folder</span><input id="folder" class="wide" placeholder="blank = Messages folder" data-help="folder"></div>
+<div class="f"><span class="l">Thetis folder</span><input id="thetis_folder" class="wide" placeholder="blank = Music/Thetis" data-help="thetis_folder"></div>
+<div class="row"><button id="savesettings" data-help="savesettings">Save settings</button><small id="where"></small></div></section>
+
+<div id="tback" class="hide"></div>
+<section id="thetis" class="hide"><div class="row"><h2 style="margin:0">Put a message into Thetis</h2><span style="flex:1"></span><button id="tclose" title="Close this window (nothing is changed)">Close</button></div>
+<div>Message: <b id="tmsg"></b></div>
+<div class="tgrid"><div>
+<div class="row"><label><input type="radio" name="target" value="slot" checked>A Voice Record/Play slot</label>
+<label><input type="radio" name="target" value="wavelist">The WaveList Player list</label><span id="targetq" data-help="target"></span></div>
+<div class="f"><span class="l">Sideband</span><select id="tside" data-help="tside"><option>LSB</option><option>USB</option></select></div>
+<small>LSB and USB need different files, or the letters come out mirrored.</small>
+<div id="slotpart">
+<div class="f"><span class="l">Item</span><select id="tcont" data-help="tcont" class="wide"></select></div>
+<div class="f"><span class="l">Slot (1-64)</span><input id="tslot" type="number" min="1" max="64" value="1" data-help="tslot"></div>
+<div><small id="slotinfo"></small></div>
+<div class="f"><span class="l">Name this item</span><input id="tnick" maxlength="40" placeholder="e.g. Main voice buttons" data-help="tnick"><button id="savenick">Save name</button></div>
+</div>
+<div id="wlpart" class="hide"><small>The file goes in the CallPaint folder inside your Thetis recordings folder. In Thetis, drag it onto the WaveList Player list.</small></div>
+<div class="row"><small id="tfolder"></small> <button id="refind" data-help="refind">Find Thetis folders</button></div>
+<div><button id="plan" data-help="plan"><b>Step 1:</b> Show what will happen</button></div>
+</div><div>
+<div id="planbox" class="hide">
+<div id="plantxt"></div>
+<b>Copy command</b> <span data-help="cmds"></span> <small>(paste into a <span id="cmdhint">Command Prompt</span>, or just use the button below)</small>
+<pre id="cmds"></pre>
+<button id="copycmd">Copy the command text</button>
+<label id="replacelbl" class="hide"><input type="checkbox" id="replace" data-help="replace">Replace the file that is already there (the old one is saved first)</label><br>
+<button id="doit" data-help="doit"><b>Step 2:</b> Copy it into Thetis for me</button>
+<div id="result"></div></div>
+<small id="planhint">Press Step 1, then Step 2. Nothing is written to Thetis until you press Step 2.</small>
+</div></div></section>
+
+</div></div></div>
+
+<div id="view_files" class="hide">
+<div class="row" style="margin:8px 0"><small>Everything this program stores. Use <b>Listen</b> to hear a sound file; <b>Delete</b> asks first.</small><span style="flex:1"></span><button id="files_refresh" data-help="f_refresh">Refresh</button></div>
+<div id="files_body"></div><div id="files_player"></div></div>
+
+<div id="view_thetis" class="hide">
+<section><div class="row"><b>Thetis recordings folder:</b> <span class="path" id="tm_folder"></span><span style="flex:1"></span>
+<button id="tm_open" data-help="t_open">Open folder</button><button id="tm_refresh" data-help="f_refresh">Refresh</button></div>
+<small id="tm_note"></small></section>
+<section><h2>Voice Record/Play slots <span data-help="t_slots"></span></h2>
+<div class="f"><span class="l">Item</span><select id="tm_item" data-help="t_item" class="wide"></select></div>
+<div id="tm_slots"></div></section>
+<section><h2>WaveList Player files from CallPaint <span data-help="t_wavelist"></span></h2><div id="tm_wl"></div></section>
+<div id="tm_player"></div></div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const HELP={"text": ["Message", "The words to paint on the waterfall. Up to 4 lines of 10 characters each. Letters, numbers and . , - / ? ! + = : work; lower case becomes capitals. If the message will not fit the chosen speed and text width, the program says what to change."], "create": ["Create", "Builds the picture and shows how long each CW ID choice will take. Nothing is saved yet and nothing is sent anywhere."], "cwbtns": ["Include a CW ID?", "No: the picture only. Together: your callsign in Morse is mixed in while the picture plays, so the total is shortest. After: the Morse follows the picture, which is easiest to copy. The time in brackets is the length of the whole sound. These need your callsign in Settings. The Morse is never faster than 20 words per minute."], "listen": ["Listen first", "Plays the new sound on this computer's speaker so you can hear it before saving. If that speaker output feeds your radio, turn VOX and MOX off first."], "mname": ["Name", "A short name for this message. It is shown in the saved list and used for the file name in Thetis."], "save": ["Save", "Keeps the sound file and its details in the Messages folder. Nothing is sent to the radio."], "discard": ["Discard", "Throws away the message you just made. Nothing is saved."], "saved": ["Saved messages", "Your saved messages. Preview shows the picture again. Listen plays it on this computer. Put in Thetis opens the Thetis section. Rename changes the name. Download gives you the plain .wav file. Delete removes it after asking you to confirm."], "target": ["Where it goes", "A Voice Record/Play slot: one of the numbered recording buttons in a Thetis Voice Record/Play container. The WaveList Player list: a named file you drag onto the Thetis WaveList Player. Both need a recent Thetis (2.10.3.13 or newer; the WaveList Player needs 2.10.3.14 or newer)."], "tside": ["Sideband", "Use the sideband your radio will be on when it plays. LSB and USB need different files, or the letters come out mirrored on the receiver."], "tcont": ["Voice Record/Play item", "Each Voice Record/Play container in Thetis keeps its files in a folder with a long ID name. This list shows them with the friendly names you gave them. If the list is empty, record a short test into a slot in Thetis once so Thetis creates the folder."], "tslot": ["Slot", "The slot number (1 to 64) inside that item. The slot's button label in Thetis is a Thetis setting; this program cannot change it."], "tnick": ["Name this item", "A friendly name for the item chosen above, such as Main voice buttons, so you do not have to recognise the long ID. It is kept in this program only."], "refind": ["Find Thetis folders", "Looks again in the Thetis recordings folder. Nothing is changed there."], "plan": ["Show what will happen", "Builds the file for the chosen sideband and shows exactly which files would be created and the matching copy command. Nothing is copied yet."], "cmds": ["Copy command", "The same copy as a plain command you could paste into a Command Prompt (Windows) or Terminal (Mac) yourself, if you prefer to do it by hand."], "replace": ["Replace", "Appears only when a file is already in that slot. Tick it to allow replacing it. The old file is saved in the Thetis_Backups folder first."], "doit": ["Copy it into Thetis for me", "Step 2. Nothing is written to Thetis until you press this. It copies the file into the Thetis folder (with a backup of anything it replaces), then reads the file back and shows the full path and size it wrote. After that, in Thetis, put the container in play mode and press the slot. It may transmit if Thetis's \"Playback causes MOX\" is on."], "call": ["Callsign", "Your callsign, used for the CW ID. Letters and numbers (and / for portable). Leave it blank to make pictures only."], "cw": ["Usual CW choice", "The CW ID choice that is highlighted first when you create a message: No, Together or After. You can still choose differently each time."], "wpm": ["CW speed", "Morse speed in words per minute, from 5 to 20. 20 is the most an automatic CW ID may use, and the program will not go faster. At 20 wpm a callsign like KW4EX takes about 3 seconds."], "pitch": ["CW tone", "The pitch of the Morse tone in Hz (200 to 2900). For Together it must sit outside the text range (below the From value or above the To value) so it does not collide with the letters. 350 Hz is a good start."], "speed": ["Picture speed", "How quickly each row of the picture is sent (a faster speed also needs a wider text range, because the dots are drawn less sharply). Very fast is the shortest on the air but only works with a wide text range, and many waterfalls scroll too slowly to show it clearly. Normal is a good start. Slow gives the cleanest picture."], "gap": ["Letter spacing", "The space between letters: Close, Medium or Wide. Wider is easier to read but needs more width or a slower speed."], "height": ["Text height", "How tall the letters are painted: Quarter, Half, Normal, Tall (2x), Taller (3x) or Tallest (4x). Each of the 7 rows of dots in a letter is sent for that fraction or multiple of the normal row time, so the letters look that much shorter or taller on the other station's waterfall, and the whole sound is that much shorter or longer. Taller repeats each row, so the picture stays sharp but costs transmit time. Shorter (Quarter, Half) makes each row briefer, so the dots become coarser and need a wide text range; the program tells you if they would run together. How tall it looks on their screen also depends on how fast their waterfall scrolls. The screen shows how many seconds tall each letter is."], "sideband": ["Usual sideband", "LSB or USB. This is the sideband chosen first in the Thetis section. Use the one your radio is on when it plays the message."], "presets": ["Width of the text", "Quick choices for the text range: Wide is 2000 Hz across, Medium 1400, Narrow 800. Narrower uses less of the band but makes smaller letters. Press Save settings to keep the choice."], "low": ["Text from", "The lowest audio frequency used by the letters, in Hz (300 to 2000). The text range must be at least 800 Hz wide."], "high": ["Text to", "The highest audio frequency used by the letters, in Hz. Allowed 1100 to 2800. Keep it inside what your transmit filter passes."], "max_seconds": ["Longest message", "The longest sound, in seconds, the program will make (5 to 60). Longer messages are refused so you do not key the transmitter for too long by accident."], "folder": ["Save folder", "Where your saved messages are kept. Leave blank to use the Messages folder next to the program."], "thetis_folder": ["Thetis recordings folder", "Where Thetis keeps its recordings. Leave blank to use Music\\Thetis (Music/Thetis on a Mac). Thetis shows its own setting under Setup > Audio > Recording."], "savesettings": ["Save settings", "Keeps the settings above. They apply to messages you create from then on; saved messages are not changed."], "menu": ["Menu", "Switch between three views. Make a message: type, create and save a message. My files: see and manage the files this program stores (your saved messages, the files made for Thetis, and backups). Thetis files: see what is in your Thetis recordings folder, listen to it, and take files out safely."], "f_messages": ["Messages folder", "Your saved messages. Each one has a sound file (.wav) and a details file (.json). Deleting either one deletes both, so a message is never left half there. A file in this folder that does not belong to a saved message is marked, and can be deleted by itself."], "f_exports": ["Thetis_Exports folder", "The LSB or USB files the program makes just before copying them into Thetis. They are rebuilt whenever needed, so they are safe to delete."], "f_backups": ["Thetis_Backups folder", "Copies of Thetis files that were replaced or removed through this program. Restore puts a backup back where it came from (the file that is there now is saved here first). Delete removes it for good."], "f_open": ["Open folder", "Shows this folder in Windows Explorer (or the Mac Finder), where you can also copy, move or rename files yourself."], "f_refresh": ["Refresh", "Reads the folders again, in case something changed outside this program."], "f_row": ["Listen, Download, Delete, Restore", "Listen plays a sound file on this computer's speaker. Download saves a copy. Delete removes the file after you confirm. Restore (backups only) puts the file back into Thetis where it came from."], "t_item": ["Voice Record/Play item", "Choose which Thetis Voice Record/Play container to look at. The names are the friendly names you gave them; items you have not named show the start of their ID."], "t_slots": ["Slot files", "The recordings in this item, by slot. \"From CallPaint\" marks messages this program put there; the others are Thetis's own recordings or files from elsewhere. Listen plays the file on this computer's speaker. Download saves a copy. Take out moves the file (and its details file) into Thetis_Backups, so nothing is lost and it can be restored."], "t_remove": ["Take out", "Moves the slot file (and its details file) out of Thetis into Thetis_Backups. It does not delete anything for good. Do not do this while Thetis is playing or recording that slot. Thetis may not notice the change until you reopen the container or restart Thetis."], "t_wavelist": ["WaveList files", "The files this program put in the CallPaint folder inside your Thetis recordings folder, for the WaveList Player. Take out moves them into Thetis_Backups."], "t_open": ["Open Thetis folder", "Shows the Thetis recordings folder in Windows Explorer (or the Mac Finder)."], "quit": ["Stop program", "Closes CallPaint. Your saved messages and settings are kept. You can also use the Stop shortcut."]};
+const $=id=>document.getElementById(id), KEYS=['call','cw','wpm','pitch','speed','height','gap','sideband','low','high','max_seconds','folder','thetis_folder'];
+let state=null, busy=false, timer=0, text='', thetis=null, tmsg=null, plan=null;
+
+/* ---- "?" help: hover, keyboard focus or click ---- */
+const tip=$('tip'); let pinned=null;
+function showTip(q,h){tip.innerHTML='';const b=document.createElement('b');b.textContent=h[0];tip.append(b,h[1]);tip.style.display='block';
+  const r=q.getBoundingClientRect(),w=tip.offsetWidth,hh=tip.offsetHeight;
+  let x=Math.min(Math.max(8,r.left-20),innerWidth-w-8), y=r.bottom+6; if(y+hh>innerHeight-6)y=Math.max(6,r.top-hh-6);
+  tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){if(!pinned)tip.style.display='none';}
+function addHelp(root){
+  (root||document).querySelectorAll('[data-help]').forEach(el=>{
+    if(el.dataset.helped)return; const h=HELP[el.dataset.help]; if(!h)return; el.dataset.helped='1';
+    if(el.tagName!=='SPAN')el.title=h[1];
+    const q=document.createElement('button');q.type='button';q.className='q';q.textContent='?';q.setAttribute('aria-label','Help: '+h[0]);
+    q.onmouseenter=()=>{if(!pinned)showTip(q,h);};q.onmouseleave=hideTip;q.onfocus=()=>{if(!pinned)showTip(q,h);};q.onblur=hideTip;
+    q.onclick=e=>{e.preventDefault();e.stopPropagation();if(pinned===q){pinned=null;tip.style.display='none';}else{pinned=q;showTip(q,h);}};
+    if(el.tagName==='SPAN')el.appendChild(q);else el.after(q);
+  });
+}
+document.addEventListener('click',()=>{pinned=null;tip.style.display='none';});
+/* ---- tell the program this page is open; when the last page is closed the program stops itself ---- */
+const PID=Math.random().toString(36).slice(2);
+function hello(){try{fetch('/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:PID})}).catch(()=>{});}catch(e){}}
+hello(); setInterval(hello,5000);
+addEventListener('pagehide',()=>{try{navigator.sendBeacon('/bye',new Blob([JSON.stringify({id:PID})],{type:'application/json'}));}catch(e){}});
+addEventListener('pageshow',e=>{if(e.persisted)hello();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){pinned=null;tip.style.display='none';}});
+function helpTitle(el,key){el.title=HELP[key][1];}
+
+function say(t,keep){clearTimeout(timer);const s=$('status');s.textContent=t;s.style.display=t?'block':'none';if(t&&!keep)timer=setTimeout(()=>say(''),7000);}
+async function api(method,path,body,working){
+  if(busy)return null; busy=true; document.body.style.cursor='wait'; if(working)say(working,true);
+  try{const r=await fetch(path,method==='GET'?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+    const j=await r.json(); if(!r.ok){say(j.message||'Something went wrong.',true);return null;} return j;}
+  catch(e){say('The program is not answering. Start it again with the CallPaint shortcut.',true);return null;}
+  finally{busy=false;document.body.style.cursor='';}
+}
+const post=(p,b,w)=>api('POST',p,b,w), get=(p,w)=>api('GET',p,null,w);
+function draw(rows){
+  const c=$('pic'),g=c.getContext('2d'),w=c.width/(rows[0].length+2),h=c.height/(rows.length+2);
+  g.clearRect(0,0,c.width,c.height); g.fillStyle='#e8f58a';
+  [...rows].reverse().forEach((row,y)=>[...row].forEach((b,x)=>{if(b==='1')g.fillRect((x+1)*w,(y+1)*h,w+.5,h+.5);}));
+}
+function button(t,fn,key){const b=document.createElement('button');b.textContent=t;b.onclick=fn;if(key)b.title=key;return b;}
+function play(src,label,target){const p=$(target||'player');p.textContent='Playing: '+label;const a=document.createElement('audio');a.controls=true;a.src=src;p.appendChild(a);a.play().catch(()=>{});}
+const CWN={none:'no',together:'together',after:'after'};
+function render(){
+  $('ver').textContent='version '+state.version; $('where').textContent='Messages are kept in: '+state.folder;
+  const l=$('list'); l.textContent=state.messages.length?'':'Nothing saved yet.';
+  for(const m of state.messages){
+    const d=document.createElement('div');d.className='msg';
+    const t=document.createElement('b');t.textContent=m.name+'  ';
+    const s=document.createElement('small');s.textContent=m.text.replace(/\n/g,' / ')+' · '+m.made+' · '+m.seconds+' s · CW: '+CWN[m.cw];
+    d.append(t,s,document.createElement('br'),
+      button('Preview',()=>{showPicture(m,false);$('draft').scrollIntoView();},'Show the picture of this message again.'),
+      button('Listen',()=>play('/wav/'+m.id,m.name),'Play this message on this computer\'s speaker.'),
+      button('Put in Thetis',()=>openThetis(m),'Open the Thetis section to put this message into a slot or the WaveList Player.'),
+      button('Rename',async()=>{const n=prompt('New name for this message:',m.name);if(n===null)return;
+        if(await post('/rename',{id:m.id,name:n},'Renaming…')){await load();say('Renamed.');}},'Change the name of this message.'),
+      button('Download',()=>{say('Downloading the audio file…');location.href='/wav/'+m.id+'?download';},'Download the plain .wav sound file.'),
+      button('Delete',async()=>{if(!confirm('Are you sure you want to delete this message?\n\n'+m.name))return;
+        if(await post('/delete',{id:m.id},'Deleting the message…')){$('player').textContent='';await load();say('Deleted.');}},'Delete this message (you are asked to confirm).'));
+    l.appendChild(d);
+  }
+}
+function showPicture(info,asDraft){
+  $('draft').classList.remove('hide'); $('pic').classList.remove('hide'); draw(info.rows);
+  $('info').textContent=info.seconds+' seconds in all'+(info.letter_seconds?'; each letter is about '+info.letter_seconds+' seconds tall':'')+'. The picture shows the letters, not radio conditions.';
+  $('askcw').classList.add('hide'); $('asksend').classList.toggle('hide',!asDraft);
+  if(asDraft)$('mname').value=info.name;
+}
+async function load(first){
+  const r=await fetch('/state'); state=await r.json(); render();
+  if(first)KEYS.forEach(k=>$(k).value=state.settings[k]);
+}
+$('create').onclick=async()=>{
+  text=$('text').value; if(!text.trim()){say('Type a message first.');return;}
+  const j=await post('/estimate',{text:text},'Checking the message…'); if(!j)return;
+  const e=j.estimate;
+  $('draft').classList.remove('hide'); $('asksend').classList.add('hide'); $('askcw').classList.remove('hide');
+  const c=$('pic'); c.getContext('2d').clearRect(0,0,c.width,c.height); c.classList.add('hide'); $('info').textContent='';
+  const has=!!state.settings.call;
+  for(const b of document.querySelectorAll('[data-cw]')){
+    const k=b.dataset.cw, secs=e[k], label={none:'No',together:'Together',after:'After'}[k];
+    b.disabled=(k!=='none'&&!has); b.textContent=secs==null?label:label+' ('+secs+' s)';
+    if(secs!=null&&secs>e.limit)b.disabled=true;
+  }
+  $('cwnote').textContent=has?'Times include the picture. The CW ID is sent at 20 wpm or slower, so a short picture with Together is limited by the CW.':'Enter your callsign in Settings to use a CW ID.';
+  const usual=document.querySelector('[data-cw="'+state.settings.cw+'"]'); (usual&&!usual.disabled?usual:document.querySelector('[data-cw="none"]')).focus();
+  say('Answer the CW ID question below.');
+};
+$('text').oninput=()=>$('draft').classList.add('hide');
+document.querySelectorAll('[data-cw]').forEach(b=>b.onclick=async()=>{
+  const j=await post('/create',{text:text,cw:b.dataset.cw},'Building the audio…'); if(!j)return;
+  showPicture(j.info,true); $('player').textContent=''; say('Ready. Check the picture, name it, then Save.');
+  const old=$('info').querySelector('button'); if(old)old.remove();
+  $('info').appendChild(document.createElement('br'));
+  const lb=button('Listen first',()=>play('/draft.wav?'+Date.now(),'new message'),HELP.listen[1]); $('info').appendChild(lb);
+});
+$('save').onclick=async()=>{if(await post('/save',{name:$('mname').value},'Saving the files…')){$('draft').classList.add('hide');await load();say('Saved. Use Put in Thetis to send it to a Thetis slot.');}};
+$('discard').onclick=()=>{$('draft').classList.add('hide');say('Discarded. Nothing was saved.');};
+document.querySelectorAll('.preset').forEach(b=>{b.title=HELP.presets[1];b.onclick=()=>{$('low').value=b.dataset.lo;$('high').value=b.dataset.hi;say('Width chosen. Press Save settings to keep it.');};});
+$('savesettings').onclick=async()=>{const d={};KEYS.forEach(k=>d[k]=$(k).value);
+  if(await post('/settings',d,'Saving settings…')){await load(true);$('draft').classList.add('hide');say('Settings saved. They apply to messages you create from now on.');}};
+$('quit').onclick=async()=>{if(await post('/quit',{},'Stopping the program…')){say('The program has stopped. You can close this page.',true);}};
+$('helpbtn').onclick=()=>window.open('/help','_blank');
+
+/* ---- Thetis ---- */
+function targetNow(){return document.querySelector('input[name=target]:checked').value;}
+function closeThetis(){$('thetis').classList.add('hide');$('tback').classList.add('hide');}
+$('tclose').onclick=closeThetis;$('tback').onclick=closeThetis;
+function clearPlan(){plan=null;$('planbox').classList.add('hide');$('planhint').classList.remove('hide');$('result').textContent='';$('result').className='';}
+function slotText(){
+  const c=(thetis&&thetis.containers||[]).find(x=>x.id===$('tcont').value);
+  if(!c){$('slotinfo').textContent='';return;}
+  const parts=c.slots.map(n=>'slot '+n+(c.ours[n]?' ('+c.ours[n].name+' '+c.ours[n].side+', put here '+c.ours[n].when+')':''));
+  $('slotinfo').textContent=c.slots.length?'Slots that have audio now: '+parts.join('; ')+'. Latest change '+c.modified+'.':'No slot files in this item yet.';
+  $('tnick').value=c.nickname||'';
+}
+function fillThetis(){
+  const sel=$('tcont'),keep=sel.value; sel.textContent='';
+  for(const c of thetis.containers){const o=document.createElement('option');o.value=c.id;
+    o.textContent=(c.nickname?c.nickname+' — ':'')+c.id.slice(0,8)+'… ('+c.slots.length+(c.slots.length===1?' slot':' slots')+' with audio)';sel.appendChild(o);}
+  if(keep)sel.value=keep;
+  $('cmdhint').textContent=(state&&state.windows)?'Command Prompt':'Terminal';
+  $('tfolder').textContent=thetis.exists?'Thetis folder: '+thetis.folder+' — '+thetis.containers.length+' Voice Record/Play item(s) found.'
+    :'The folder '+thetis.folder+' does not exist. Set the Thetis recordings folder in Settings (Thetis: Setup > Audio > Recording shows it).';
+  slotText();
+}
+async function refind(){const j=await get('/thetis','Looking for Thetis folders…'); if(!j)return; thetis=j; fillThetis(); say('');}
+async function openThetis(m){
+  tmsg=m; $('tmsg').textContent=m.name+'  ('+m.text.replace(/\n/g,' / ')+')'; $('tside').value=state.settings.sideband;
+  $('thetis').classList.remove('hide'); $('tback').classList.remove('hide'); clearPlan(); await refind();
+}
+document.querySelectorAll('input[name=target]').forEach(r=>r.onchange=()=>{
+  $('slotpart').classList.toggle('hide',targetNow()!=='slot'); $('wlpart').classList.toggle('hide',targetNow()!=='wavelist'); clearPlan();});
+['tcont','tslot','tside'].forEach(i=>$(i).onchange=()=>{clearPlan();slotText();});
+$('refind').onclick=refind;
+$('savenick').title=HELP.tnick[1];
+$('savenick').onclick=async()=>{if(!$('tcont').value){say('No item to name.');return;}
+  if(await post('/nickname',{container:$('tcont').value,name:$('tnick').value},'Saving the name…')){await refind();say('Name saved.');}};
+function body(){return {id:tmsg.id,target:targetNow(),side:$('tside').value,container:$('tcont').value||'',slot:parseInt($('tslot').value||'1',10),replace:$('replace').checked};}
+$('plan').onclick=async()=>{
+  if(targetNow()==='slot'&&!$('tcont').value){say('No Voice Record/Play item found. Check the Thetis folder, or record something into a slot in Thetis once so Thetis creates it.',true);return;}
+  const j=await post('/thetis_prepare',body(),'Building the '+$('tside').value+' file…'); if(!j)return; plan=j.plan;
+  $('plantxt').textContent='Will put "'+plan.name+'" ('+plan.side+', '+plan.seconds+' s) into '+plan.label+'. Files: '+plan.dst.join('  and  ');
+  $('cmds').textContent=plan.commands.join('\n');
+  const ex=plan.exists.some(x=>x); $('replacelbl').classList.toggle('hide',!ex); $('replace').checked=false;
+  $('planbox').classList.remove('hide'); $('planhint').classList.add('hide'); $('result').textContent=''; $('result').className='';
+  say(ex?'A file is already there. Tick Replace to continue.':'Ready. Nothing has been copied yet.');
+};
+$('copycmd').onclick=async()=>{try{await navigator.clipboard.writeText($('cmds').textContent);say('Command copied.');}catch(e){say('Select the command text and press Ctrl+C (Cmd+C on a Mac).');}};
+$('doit').onclick=async()=>{
+  if(!plan){say('Press "Show what will happen" first.');return;}
+  const j=await post('/thetis_copy',body(),'Copying the file into Thetis…'); const r=$('result');
+  if(!j){r.className='warn';r.textContent='Nothing was copied. See the message at the top.';return;}
+  r.className='ok';r.textContent='Done. Written and checked: '+j.result.written.map(w=>w.path+' ('+fmt.size(w.bytes)+')').join('  and  ')+'. '+(j.result.backups.length?'The old file was saved in Thetis_Backups. ':'')+
+   'In Thetis, '+(targetNow()==='slot'?'put the container in play mode and press the slot.':'drag the file onto the WaveList Player list.')+
+   ' Before you press it: it may transmit if "Playback causes MOX" is on.';
+  say('Copied.'); if(targetNow()==='slot')await refind();
+};
+
+/* ---- menu and file views ---- */
+const fmt={size:n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'};
+function el(tag,text,attrs){const e=document.createElement(tag);if(text!=null)e.textContent=text;for(const k in(attrs||{}))e.setAttribute(k,attrs[k]);return e;}
+function rowBtn(t,tip,fn){const b=el('button',t,{type:'button',title:tip});b.onclick=fn;return b;}
+function table(heads){const t=el('table',null,{class:'ft'}),h=el('tr');heads.forEach(x=>h.appendChild(el('th',x)));t.appendChild(h);return t;}
+function td(x,cls){const c=el('td');if(cls)c.className=cls;if(x instanceof Node)c.appendChild(x);else c.textContent=x==null?'':x;return c;}
+const URLN=s=>encodeURIComponent(s);
+function showView(v){
+  ['make','files','thetis'].forEach(k=>$('view_'+k).classList.toggle('hide',k!==v));
+  document.querySelectorAll('nav .tab').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  if(v==='files')loadFiles(); if(v==='thetis')loadTheti();
+}
+document.querySelectorAll('nav .tab').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+
+async function loadFiles(){
+  const j=await get('/files','Reading your files…'); if(!j)return; say('');
+  const body=$('files_body'); body.textContent='';
+  const help={messages:'f_messages',exports:'f_exports',backups:'f_backups'};
+  for(const f of j.folders){
+    const s=el('section'),h=el('h2',f.label+'  '); h.appendChild(el('small','('+f.files.length+' file'+(f.files.length===1?'':'s')+', '+fmt.size(f.bytes)+')'));
+    const hq=el('span');hq.dataset.help=help[f.key];h.appendChild(hq);
+    s.appendChild(h); s.appendChild(el('div',f.path,{class:'path'})); s.appendChild(el('small',f.note));
+    const r=el('div');r.appendChild(rowBtn('Open folder',HELP.f_open[1],async()=>{if(await post('/open_folder',{key:f.key},'Opening the folder…'))say('Opened.');}));s.appendChild(r);
+    if(!f.files.length){s.appendChild(el('div','Nothing here.'));body.appendChild(s);continue;}
+    const heads=['File','Kind','Size','Saved','Seconds',f.key==='messages'?'Belongs to':(f.key==='backups'?'Came from':''),''];
+    const t=table(heads);
+    for(const x of f.files){
+      const tr=el('tr'); tr.appendChild(td(x.name));
+      tr.appendChild(td(x.kind==='sound'?'sound':x.kind==='details'?'details':'other'));
+      tr.appendChild(td(fmt.size(x.size),'n')); tr.appendChild(td(x.modified)); tr.appendChild(td(x.seconds==null?'':x.seconds,'n'));
+      let who='';
+      if(f.key==='messages'){who=x.message?el('span',x.message,{class:'tag'}):el('span','not a saved message',{class:'tag other'});}
+      if(f.key==='backups'){who=x.restore||'unknown place';}
+      tr.appendChild(td(who));
+      const a=el('td');
+      const url='/f/'+f.key+'/'+URLN(x.name);
+      if(x.kind==='sound')a.appendChild(rowBtn('Listen',HELP.f_row[1],()=>play(url,x.name,'files_player')));
+      a.appendChild(rowBtn('Download',HELP.f_row[1],()=>{say('Downloading…');location.href=url+'?download';}));
+      if(f.key==='backups'&&x.restore)a.appendChild(rowBtn('Restore',HELP.f_row[1],async()=>{
+        if(!confirm('Put this backup back into Thetis ('+x.restore+')?\n\nIf a file is there now, it is saved in Thetis_Backups first.'))return;
+        const r=await post('/restore',{name:x.name,replace:true},'Putting the backup back…'); if(r){await loadFiles();say('Restored to '+r.result.label+'.');}}));
+      a.appendChild(rowBtn('Delete',HELP.f_row[1],async()=>{
+        const extra=(f.key==='messages'&&x.message)?'\n\nThis is part of the saved message "'+x.message+'", so its sound and details files are both deleted.':'';
+        if(!confirm('Are you sure you want to delete this file?\n\n'+x.name+extra+'\n\nThis cannot be undone.'))return;
+        const r=await post('/file_delete',{key:f.key,name:x.name},'Deleting…'); if(r){await load();await loadFiles();say('Deleted '+r.result.removed.length+' file'+(r.result.removed.length===1?'':'s')+'.');}}));
+      tr.appendChild(a); t.appendChild(tr);
+    }
+    s.appendChild(t); body.appendChild(s);
+  }
+  addHelp(body);
+}
+$('files_refresh').onclick=loadFiles;
+
+let tm=null;
+async function loadTheti(){
+  const j=await get('/thetis_manage','Reading the Thetis folder…'); if(!j)return; say(''); tm=j;
+  $('tm_folder').textContent=j.folder;
+  $('tm_note').textContent=j.exists?(j.items.length+' Voice Record/Play item(s) found. Nothing is changed by looking.'):'This folder does not exist. Set the Thetis recordings folder in Settings on the Make a message view.';
+  const sel=$('tm_item'),keep=sel.value;sel.textContent='';
+  for(const c of j.items){const o=el('option',(c.nickname?c.nickname+' — ':'')+c.id.slice(0,8)+'… ('+c.slots.length+(c.slots.length===1?' file':' files')+')');o.value=c.id;sel.appendChild(o);}
+  if(keep)sel.value=keep; drawSlots(); drawWavelist(j.wavelist);
+}
+function drawSlots(){
+  const box=$('tm_slots');box.textContent=''; if(!tm)return;
+  const c=tm.items.find(x=>x.id===$('tm_item').value); if(!c){box.textContent=tm.items.length?'':'No Voice Record/Play item found. Record a short test into a slot in Thetis once so Thetis creates one.';return;}
+  if(!c.slots.length){box.textContent='No slot files in this item yet.';return;}
+  const t=table(['Slot','Seconds','Size','Changed','What','']);
+  for(const x of c.slots){
+    const tr=el('tr');tr.appendChild(td(x.slot,'n'));tr.appendChild(td(x.seconds==null?'':x.seconds,'n'));tr.appendChild(td(fmt.size(x.size),'n'));tr.appendChild(td(x.modified));
+    tr.appendChild(td(x.ours?el('span','From CallPaint: '+x.ours.name+' '+x.ours.side,{class:'tag'}):('Thetis recording'+(x.mode?' ('+x.mode+')':''))));
+    const a=el('td'),url='/tf/'+URLN(c.id)+'/'+x.slot;
+    a.appendChild(rowBtn('Listen',HELP.t_slots[1],()=>play(url,'slot '+x.slot,'tm_player')));
+    a.appendChild(rowBtn('Download',HELP.t_slots[1],()=>{say('Downloading a copy…');location.href=url+'?download';}));
+    a.appendChild(rowBtn('Take out',HELP.t_remove[1],async()=>{
+      if(!confirm('Take slot '+x.slot+' out of Thetis?\n\nThe file (and its details file) is MOVED into Thetis_Backups, not deleted, so you can restore it later from My files.\n\nDo not do this while Thetis is playing or recording that slot.'))return;
+      const r=await post('/thetis_remove',{container:c.id,slot:x.slot},'Moving the file to Thetis_Backups…'); if(r){await loadTheti();say('Taken out. A copy is in Thetis_Backups.');}}));
+    tr.appendChild(a);t.appendChild(tr);
+  }
+  box.appendChild(t);
+}
+function drawWavelist(w){
+  const box=$('tm_wl');box.textContent=''; box.appendChild(el('div',w.path,{class:'path'}));
+  const files=w.files.filter(x=>x.kind!=='other'); if(!files.length){box.appendChild(el('div','No files yet.'));return;}
+  const t=table(['File','Kind','Seconds','Size','Changed','']);
+  for(const x of files){
+    const tr=el('tr');tr.appendChild(td(x.name));tr.appendChild(td(x.kind));tr.appendChild(td(x.seconds==null?'':x.seconds,'n'));tr.appendChild(td(fmt.size(x.size),'n'));tr.appendChild(td(x.modified));
+    const a=el('td'),url='/tw/'+URLN(x.name);
+    if(x.kind==='sound')a.appendChild(rowBtn('Listen',HELP.t_wavelist[1],()=>play(url,x.name,'tm_player')));
+    a.appendChild(rowBtn('Download',HELP.t_wavelist[1],()=>{say('Downloading a copy…');location.href=url+'?download';}));
+    a.appendChild(rowBtn('Take out',HELP.t_remove[1],async()=>{
+      if(!confirm('Take "'+x.name+'" out of the WaveList folder?\n\nIt is MOVED into Thetis_Backups, not deleted.'))return;
+      const r=await post('/thetis_remove',{wavelist:x.name},'Moving the file to Thetis_Backups…'); if(r){await loadTheti();say('Taken out. A copy is in Thetis_Backups.');}}));
+    tr.appendChild(a);t.appendChild(tr);
+  }
+  box.appendChild(t);
+}
+$('tm_item').onchange=drawSlots; $('tm_refresh').onclick=loadTheti;
+$('tm_open').onclick=async()=>{if(await post('/open_folder',{key:'thetis'},'Opening the folder…'))say('Opened.');};
+addHelp();
+load(true).catch(()=>say('The program is not answering.',true));
+</script></body></html>
