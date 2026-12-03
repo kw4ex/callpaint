@@ -7,7 +7,7 @@ code{background:#eef0f4;padding:1px 5px;border-radius:3px}.warn{background:#ffe9
 li{margin:3px 0}@media print{body{font-size:12.5px}h2{break-after:avoid}}
 </style></head><body>
 <h1>CallPaint</h1>
-<p><b>Experimental, version 0.4.0c.</b> Design and on-air testing by KW4EX. No warranty, use at your own risk.</p>
+<p><b>Experimental, version 0.4.0d.</b> Design and on-air testing by KW4EX. No warranty, use at your own risk.</p>
 <p class="warn"><b>This program cannot transmit.</b> It makes sound files and copies them. But when you play a file in Thetis it can key your transmitter and put the sound on the air. Read <a href="#safety">Safety</a> before you press a slot.</p>
 
 <h2>1. What it does</h2>
@@ -93,8 +93,8 @@ li{margin:3px 0}@media print{body{font-size:12.5px}h2{break-after:avoid}}
 <tr><td><code>callpaint_registry.json</code></td><td>The names you gave Thetis items and which messages went into which slots.</td></tr></table>
 
 <h2 id="startstop">9. Starting and stopping</h2>
-<ul><li><b>Starting:</b> use the CallPaint shortcut (or <code>Start_CallPaint.bat</code>). It runs quietly in the background, with no black window left on the screen, and opens its page in your browser. If it is already running, it just opens the page again.</li>
-<li><b>Stopping:</b> close the CallPaint page in your browser (the tab or the window). About 12 seconds later the program stops by itself. The short wait is so that reloading the page, or closing one of two CallPaint tabs, does not stop it. Pressing <b>Stop program</b> on the page stops it at once.</li>
+<ul><li><b>Starting:</b> use the CallPaint shortcut (or <code>Start_CallPaint.bat</code>). It runs quietly in the background, with no black window left on the screen, and opens its page in your browser. If it is already running, the page that opens asks what to do: <b>Keep it and show this window</b>, <b>Stop the program</b>, or <b>Stop it and start again</b>.</li>
+<li><b>Stopping:</b> close the CallPaint page in your browser (the tab or the window). The program notices at once that the page is gone and stops by itself about 12 seconds later. The short wait is so that reloading the page, or closing one of two CallPaint tabs, does not stop it. Pressing <b>Stop program</b> on the page stops it at once.</li>
 <li>If the page was never opened, the program stops by itself after 5 minutes.</li>
 <li>Saved messages and settings are always kept.</li>
 <li><b>Troubleshooting:</b> to see the program's messages, start it with <code>Start_CallPaint.bat visible</code>. A window then stays open while it runs. If it stops unexpectedly, look for a file called <code>CallPaint_error.txt</code> in the install folder and send it to KW4EX.</li></ul>

@@ -340,7 +340,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("delete message", call("/delete", {"id": ident})[0] == 200 and J(call("/state"))["messages"] == [])
     call("/settings", dict(cfg, max_seconds=5))
     check("time limit enforced", call("/create", {"text": "KW4EX", "cw": "after"})[0] == 400)
-    check("version option", t.VERSION == "0.4.0c")
+    check("version option", t.VERSION == "0.4.0d")
     server.shutdown(); server.server_close()
 
 print("\n%s" % ("ALL TESTS PASSED" if not fails else "%d FAILED" % len(fails)))

@@ -23,6 +23,7 @@ import datetime
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import urllib.request
@@ -34,7 +35,7 @@ import callpaint_engine
 import callpaint_files as fm
 import callpaint_thetis as th
 
-VERSION = "0.4.0c"
+VERSION = "0.4.0d"
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8095                       # KPA Bridge uses 8080, so both can run together
 ID_RE = re.compile(r"^[A-Z0-9_-]{1,80}$", re.I)
@@ -443,6 +444,24 @@ def make_handler(lib, port, stop):
             self.end_headers()
             self.wfile.write(body)
 
+        def watch_page(self, pid):
+            """A page keeps this connection open while it is shown. When the browser closes it, the
+            connection breaks at once, so the program knows the page is gone (more sure than a goodbye)."""
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.close_connection = True
+            try:
+                while True:
+                    PRESENCE.hello(pid)
+                    self.wfile.write(b": still open\n\n")
+                    self.wfile.flush()
+                    time.sleep(2)
+            except OSError:
+                pass
+            PRESENCE.goodbye(pid)
+
         def do_GET(self):
             if self.headers.get("Host") not in hosts:
                 return self.reply(403, {"message": "This page works on this computer only."})
@@ -457,6 +476,10 @@ def make_handler(lib, port, stop):
                 if path == "/icon.png":
                     with open(os.path.join(HERE, "callpaint_icon.png"), "rb") as f:
                         return self.reply(200, f.read(), "image/png")
+                if path == "/whoami":
+                    return self.reply(200, {"app": "CallPaint", "version": VERSION})
+                if path == "/events":
+                    return self.watch_page(urllib.parse.parse_qs(query).get("id", [""])[0])
                 if path == "/files":
                     return self.reply(200, lib.files())
                 if path == "/thetis_manage":
@@ -543,6 +566,10 @@ def make_handler(lib, port, stop):
                     return self.reply(200, {"ok": True, "result": lib.thetis_remove(d)})
                 if p == "/restore":
                     return self.reply(200, {"ok": True, "result": lib.restore_backup(d)})
+                if p == "/restart":
+                    RESTART["on"] = True
+                    self.reply(200, {"ok": True})
+                    return stop()
                 if p == "/quit":
                     self.reply(200, {"ok": True})
                     return stop()
@@ -593,6 +620,7 @@ class Presence:
 
 
 PRESENCE = Presence()
+RESTART = {"on": False}      # set by the page's 'Stop and start again'
 
 
 def start(base, port):
@@ -614,6 +642,27 @@ def stop_running(port):
         return 0
 
 
+def already_running(port):
+    """True when a CallPaint is answering on this port."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d/whoami" % port, timeout=3) as r:
+            return json.loads(r.read()).get("app") == "CallPaint"
+    except (OSError, ValueError):
+        return False
+
+
+def relaunch():
+    """Start a fresh copy (after 'Stop and start again'). It outlives this one."""
+    time.sleep(1.5)
+    log = open(os.path.join(HERE, "callpaint_run.log"), "a")
+    kw = dict(cwd=HERE, stdin=subprocess.DEVNULL, stdout=log, stderr=log, close_fds=True)
+    if os.name == "nt":
+        kw["creationflags"] = 0x00000008 | 0x00000200      # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    else:
+        kw["start_new_session"] = True
+    subprocess.Popen([sys.executable, "-u", "-B", os.path.abspath(__file__)] + sys.argv[1:], **kw)
+
+
 def main():
     ap = argparse.ArgumentParser(description="CallPaint %s (cannot transmit)" % VERSION)
     ap.add_argument("--port", type=int, default=PORT)
@@ -631,9 +680,12 @@ def main():
     try:
         server = start(HERE, a.port)
     except OSError as e:
-        print("It may already be running (%s). Opening %s" % (e, url))
-        if not a.no_browser:
-            webbrowser.open(url)
+        if already_running(a.port):
+            print("CallPaint is already running. Opening %s?again=1 (it asks what to do)" % url)
+            if not a.no_browser:
+                webbrowser.open(url + "?again=1")
+        else:
+            print("Port %d is busy with another program (%s). Use --port to pick another." % (a.port, e))
         return 0
     print("CallPaint %s is running.  Page: %s\nThis program cannot transmit.\n"
           "To stop: press 'Stop program' on the page%s." % (VERSION, url, ", or close the page" if a.autoquit else ", or close this window"))
@@ -652,6 +704,8 @@ def main():
     except KeyboardInterrupt:
         pass
     server.server_close()
+    if RESTART["on"]:
+        relaunch()
     return 0
 
 
